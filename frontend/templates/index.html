@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoopDoctor AI — Virtual Motor-Control Simulation &amp; Digital Twin Platform</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Local Offline 3D & Visualization Libraries -->
+    <script src="/static/js/three.min.js"></script>
+    <script src="/static/js/OrbitControls.js"></script>
+    <script src="/static/js/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="dark-theme">
+    <!-- Top Global Engineering Header -->
+    <header class="top-header">
+        <div class="brand-section">
+            <div class="logo-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <h1>LOOPDOCTOR <span class="ai-badge">AI</span> <span class="sim-badge">VIRTUAL DIGITAL TWIN</span></h1>
+                <p class="subtitle">Multi-Physics Motor-Control Simulation &bull; 3D Hardware Twin &bull; Explainable AI Diagnostics &bull; Variant 19.01</p>
+            </div>
+        </div>
+
+        <!-- Global Status Bar -->
+        <div class="global-status-bar">
+            <!-- Software Simulation Mode Pill -->
+            <div class="status-chip chip-highlight" id="mode-chip" title="Indicates that all telemetry derives from a continuous software simulation engine">
+                <span class="indicator-dot dot-cyan"></span>
+                <span class="chip-label">SYSTEM:</span>
+                <span class="chip-value" id="mode-val">SOFTWARE SIMULATION</span>
+            </div>
+
+            <!-- Virtual MCU Status -->
+            <div class="status-chip" id="mcu-chip" title="Virtual STM32 NUCLEO-F446RE Controller State">
+                <span class="indicator-dot dot-green" id="mcu-dot"></span>
+                <span class="chip-label">MCU:</span>
+                <span class="chip-value" id="mcu-val">STM32 NUCLEO (50Hz)</span>
+            </div>
+
+            <!-- Motor Physical State -->
+            <div class="status-chip" id="motor-status-chip">
+                <span class="indicator-dot dot-green" id="motor-dot"></span>
+                <span class="chip-label">MOTOR:</span>
+                <span class="chip-value" id="motor-status-val">RUNNING</span>
+            </div>
+
+            <!-- Active Experiment -->
+            <div class="status-chip" id="exp-chip">
+                <span class="indicator-dot dot-amber" id="exp-dot"></span>
+                <span class="chip-label">EXPERIMENT:</span>
+                <span class="chip-value" id="exp-val">MANUAL_RUN</span>
+            </div>
+
+            <!-- Emergency Safety Controls -->
+            <div class="header-safety-actions">
+                <button class="btn btn-sm btn-danger" id="btn-emergency-halt" title="Instantly cut PWM duty to 0% and brake motor">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><rect width="6" height="6" x="9" y="9"/></svg>
+                    HALT
+                </button>
+                <button class="btn btn-sm btn-outline-cyan" id="btn-emergency-resume" title="Resume motor control from halted state">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    RESUME
+                </button>
+                <button class="btn btn-sm btn-secondary" id="btn-reset-sim" title="Reset all states and integrators to initial condition">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    RESET
+                </button>
+            </div>
+
+            <!-- CSV & Unified API Link -->
+            <div class="header-links">
+                <a href="/api/simulation/export/csv" class="btn btn-sm btn-outline-teal" id="btn-export-csv" title="Export session telemetry to CSV">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    CSV
+                </a>
+                <a href="/api/all" target="_blank" class="unified-link-btn" id="unified-api-link" title="Open Unified All-In-One JSON Feed">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    /api/all
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main 11-Section Navigation Bar -->
+    <nav class="main-nav">
+        <button class="nav-tab active" data-tab="overview">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+            Overview
+        </button>
+        <button class="nav-tab" data-tab="digital-twin">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            3D Digital Twin
+        </button>
+        <button class="nav-tab" data-tab="motor-control">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Motor Control
+        </button>
+        <button class="nav-tab" data-tab="sensor-lab">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+            Sensor Laboratory
+        </button>
+        <button class="nav-tab" data-tab="live-monitoring">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            Live Monitoring
+        </button>
+        <button class="nav-tab" data-tab="signal-analysis">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Signal Analysis
+        </button>
+        <button class="nav-tab" data-tab="ai-diagnostics">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            AI Diagnosis
+        </button>
+        <button class="nav-tab" data-tab="experiment-lab">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31L4.17 18.2A2 2 0 0 0 5.86 21h12.28a2 2 0 0 0 1.69-2.8L14 9.31V2"/></svg>
+            Experiment Lab
+        </button>
+        <button class="nav-tab" data-tab="model-performance">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+            Model Evaluation
+        </button>
+        <button class="nav-tab" data-tab="history-reports">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+            Simulation History
+        </button>
+        <button class="nav-tab" data-tab="system-settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            System Settings
+        </button>
+    </nav>
+
+    <!-- App Content Body -->
+    <main class="content-container">
+        
+        <!-- ================= TAB 1: OVERVIEW ================= -->
+        <section id="tab-overview" class="tab-pane active">
+            <!-- Hero Telemetry Metric Strip -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-title">TARGET SETPOINT</span>
+                    <div class="metric-body">
+                        <span class="metric-number" id="metric-sp">1500.0</span>
+                        <span class="metric-unit">RPM</span>
+                    </div>
+                    <span class="metric-sub">Closed-loop reference command</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">ACTUAL MOTOR SPEED</span>
+                    <div class="metric-body">
+                        <span class="metric-number text-teal" id="metric-fb">0.0</span>
+                        <span class="metric-unit">RPM</span>
+                    </div>
+                    <span class="metric-sub">Calculated from 20-PPR encoder</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">TRACKING ERROR (e)</span>
+                    <div class="metric-body">
+                        <span class="metric-number" id="metric-err">0.0</span>
+                        <span class="metric-unit">RPM</span>
+                    </div>
+                    <span class="metric-sub">Deviation (Setpoint - Feedback)</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">CONTROLLER PWM</span>
+                    <div class="metric-body">
+                        <span class="metric-number text-amber" id="metric-pwm">0.0</span>
+                        <span class="metric-unit">%</span>
+                    </div>
+                    <span class="metric-sub">L293D Bridge Drive Duty</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">ARMATURE CURRENT</span>
+                    <div class="metric-body">
+                        <span class="metric-number" id="metric-current">0.00</span>
+                        <span class="metric-unit">A</span>
+                    </div>
+                    <span class="metric-sub">Dynamic $L\frac{di}{dt} = V - Ri - K_e\omega$</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">POWER CONSUMPTION</span>
+                    <div class="metric-body">
+                        <span class="metric-number" id="metric-power">0.0</span>
+                        <span class="metric-unit">W</span>
+                    </div>
+                    <span class="metric-sub">DC Supply Active Draw</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">MOTOR TEMPERATURE</span>
+                    <div class="metric-body">
+                        <span class="metric-number text-red" id="metric-temp">25.0</span>
+                        <span class="metric-unit">&deg;C</span>
+                    </div>
+                    <span class="metric-sub">DHT11 + Joule Heating Model</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">OBSTACLE DISTANCE</span>
+                    <div class="metric-body">
+                        <span class="metric-number" id="metric-dist">25.0</span>
+                        <span class="metric-unit">cm</span>
+                    </div>
+                    <span class="metric-sub">HC-SR04 Acoustic Echo</span>
+                </div>
+            </div>
+
+            <!-- Two-Column Interactive Overview Split: Mini 3D View + AI Diagnostics -->
+            <div class="overview-split-grid">
+                <!-- Left: Interactive 3D Digital Twin Mini Preview -->
+                <div class="panel-card twin-mini-panel">
+                    <div class="panel-header">
+                        <div class="panel-title-with-badge">
+                            <h3>Virtual Hardware Digital Twin (Live 3D)</h3>
+                            <span class="badge badge-info">Interactive 3D Workbench</span>
+                        </div>
+                        <button class="btn btn-sm btn-outline-cyan" onclick="switchNavTab('digital-twin')">
+                            Open Full Lab View &rarr;
+                        </button>
+                    </div>
+                    <div class="twin-mini-viewport" id="overview-3d-container">
+                        <!-- Canvas will be injected by DigitalTwin3D -->
+                    </div>
+                    <div class="twin-mini-footer">
+                        <span>Drag to Orbit &bull; Scroll to Zoom &bull; Click components to inspect</span>
+                        <span class="badge badge-subtle" id="overview-twin-fps">50 Hz Sync</span>
+                    </div>
+                </div>
+
+                <!-- Right: Explainable AI Diagnosis Banner & Quick Tuning -->
+                <div class="panel-card diag-overview-panel">
+                    <div class="panel-header">
+                        <div>
+                            <span class="card-eyebrow">AI CONTROL-LOOP DIAGNOSTIC ENGINE</span>
+                            <h3 class="diag-title" id="diag-primary-class">WELL_DAMPED</h3>
+                        </div>
+                        <div class="diag-confidence-badge" id="diag-conf-badge">
+                            <span class="conf-pct" id="diag-conf-pct">96%</span>
+                            <span class="conf-lbl">CONFIDENCE</span>
+                        </div>
+                    </div>
+
+                    <div class="diag-banner-content">
+                        <div class="diag-info-block">
+                            <span class="info-lbl">ENGINEERING EXPLANATION &amp; ROOT CAUSE:</span>
+                            <p class="info-val" id="diag-explanation">Closed-loop tracking exhibits stable exponential convergence with optimal damping factor (&zeta; &approx; 0.707). No high-frequency hunting detected.</p>
+                        </div>
+
+                        <div class="diag-info-block highlight-action">
+                            <span class="info-lbl">PRESCRIPTIVE PID ACTION:</span>
+                            <p class="info-val action-text" id="diag-action">Current loop tuning is optimal. Maintain proportional gain and verify thermal dissipation during sustained duty.</p>
+                        </div>
+
+                        <div class="diag-metrics-mini-row">
+                            <div class="mini-metric">
+                                <span class="mini-lbl">Error Variance:</span>
+                                <span class="mini-val" id="mini-feat-var">0.12</span>
+                            </div>
+                            <div class="mini-metric">
+                                <span class="mini-lbl">MAE:</span>
+                                <span class="mini-val" id="mini-feat-mae">0.85 RPM</span>
+                            </div>
+                            <div class="mini-metric">
+                                <span class="mini-lbl">Damping Decay (&lambda;):</span>
+                                <span class="mini-val" id="mini-feat-decay">-1.42</span>
+                            </div>
+                            <div class="mini-metric">
+                                <span class="mini-lbl">Peak Frequency:</span>
+                                <span class="mini-val" id="mini-feat-freq">0.00 Hz</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time Response Transient Waveform Chart -->
+            <div class="panel-card chart-card">
+                <div class="panel-header">
+                    <div>
+                        <h3>Closed-Loop Dynamic Step Response</h3>
+                        <p class="panel-subtitle">Target Setpoint vs Simulated Motor Speed Tracking at 50 Hz</p>
+                    </div>
+                    <div class="legend-badges">
+                        <span class="badge badge-setpoint">Target (RPM)</span>
+                        <span class="badge badge-feedback">Actual (RPM)</span>
+                        <span class="badge badge-error">Error e(t)</span>
+                    </div>
+                </div>
+                <div class="chart-wrapper-large">
+                    <canvas id="overviewMiniChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: 3D DIGITAL TWIN ================= -->
+        <section id="tab-digital-twin" class="tab-pane">
+            <div class="twin-workspace-container">
+                <!-- 3D Controls Toolbar -->
+                <div class="twin-toolbar">
+                    <div class="toolbar-group">
+                        <span class="toolbar-label">CAMERA PRESETS:</span>
+                        <button class="btn btn-sm btn-toolbar" id="btn-cam-iso" title="Isometric view">Isometric</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-cam-top" title="Top overhead view">Top</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-cam-front" title="Front view">Front</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-cam-side" title="Side profile view">Side</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-cam-exploded" title="Exploded components layout">Exploded</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-cam-reset" title="Reset camera">Reset</button>
+                    </div>
+
+                    <div class="toolbar-group">
+                        <span class="toolbar-label">WIRING &amp; SIGNALS:</span>
+                        <button class="btn btn-sm btn-toolbar active" id="btn-wire-toggle">Wires: ON</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-wire-power">Power (VCC/GND)</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-wire-pwm">PWM / Direction</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-wire-encoder">Encoder Pulse</button>
+                        <button class="btn btn-sm btn-toolbar" id="btn-wire-sensors">DHT11 / HC-SR04</button>
+                    </div>
+
+                    <div class="toolbar-group">
+                        <span class="toolbar-label">LABELS &amp; GUIDE:</span>
+                        <button class="btn btn-sm btn-toolbar active" id="btn-labels-toggle" title="Toggle 3D floating component callout labels">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            Labels: ON
+                        </button>
+                        <button class="btn btn-sm btn-outline-cyan" id="btn-open-hw-guide" title="Open Real-Life Hardware Component Guide &amp; Markings">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                            Hardware Guide &amp; Markings
+                        </button>
+                    </div>
+
+                    <div class="toolbar-group right-align">
+                        <span class="hint-text">Click on any 3D part or label to inspect &bull; Hover to highlight</span>
+                    </div>
+                </div>
+
+                <!-- Main 3D Viewport & Slide-in Inspector Drawer -->
+                <div class="twin-viewport-relative" id="main-3d-viewport">
+                    <div id="main-3d-canvas-container" class="canvas-3d-fullscreen"></div>
+
+                    <!-- Slide-in Component Inspector Drawer -->
+                    <div class="component-inspector-drawer" id="component-inspector-drawer">
+                        <div class="drawer-header">
+                            <div class="drawer-title-group">
+                                <span class="drawer-tag" id="drawer-comp-type">MICROCONTROLLER</span>
+                                <h3 id="drawer-comp-name">STM32 NUCLEO-F446RE</h3>
+                            </div>
+                            <button class="drawer-close-btn" id="drawer-close-btn">&times;</button>
+                        </div>
+                        <div class="drawer-body">
+                            <div class="drawer-section">
+                                <h4>ROLE &amp; FUNCTION</h4>
+                                <p id="drawer-comp-desc">Central real-time controller generating PWM timer pulses, acquiring encoder tick interrupts, calculating PID control effort, and interfacing telemetry over UART.</p>
+                            </div>
+
+                            <div class="drawer-section">
+                                <h4>LIVE TELEMETRY &amp; PIN STATES</h4>
+                                <div class="drawer-metrics-grid" id="drawer-metrics-container">
+                                    <div class="drawer-metric-item">
+                                        <span class="d-lbl">PWM Pin (D9):</span>
+                                        <span class="d-val text-amber" id="d-val-pwm">62.5%</span>
+                                    </div>
+                                    <div class="drawer-metric-item">
+                                        <span class="d-lbl">DIR Pin (D8):</span>
+                                        <span class="d-val" id="d-val-dir">HIGH (CW)</span>
+                                    </div>
+                                    <div class="drawer-metric-item">
+                                        <span class="d-lbl">Encoder Ticks:</span>
+                                        <span class="d-val text-teal" id="d-val-ticks">1420</span>
+                                    </div>
+                                    <div class="drawer-metric-item">
+                                        <span class="d-lbl">LD2 Green LED:</span>
+                                        <span class="d-val text-green" id="d-val-ld2">BLINKING (Heartbeat)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="drawer-section">
+                                <h4>MATHEMATICAL MODEL &amp; SPECS</h4>
+                                <div class="drawer-spec-box" id="drawer-comp-specs">
+                                    ARM Cortex-M4 @ 180 MHz &bull; Hardware FPU &bull; 50 Hz Control Loop Timestep (20 ms) &bull; 16-bit Timer TIM1 PWM Generator
+                                </div>
+                            </div>
+
+                            <div class="drawer-section">
+                                <h4>CONNECTED HARNESS PINS</h4>
+                                <ul class="drawer-pin-list" id="drawer-pin-list">
+                                    <li><span class="pin-badge pin-pwm">D9</span> &rarr; L293D ENA (PWM Motor Drive)</li>
+                                    <li><span class="pin-badge pin-dir">D8</span> &rarr; L293D IN1 (Direction Forward)</li>
+                                    <li><span class="pin-badge pin-gpio">D7</span> &rarr; L293D IN2 (Direction Reverse)</li>
+                                    <li><span class="pin-badge pin-encoder">D2</span> &larr; Optical Rotary Encoder Pulses</li>
+                                    <li><span class="pin-badge pin-sensor">D4</span> &harr; DHT11 Single-Wire Protocol</li>
+                                    <li><span class="pin-badge pin-echo">D6</span> &larr; HC-SR04 Ultrasonic Echo Pulse</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: MOTOR CONTROL ================= -->
+        <section id="tab-motor-control" class="tab-pane">
+            <div class="controls-physics-grid">
+                <!-- Left: Interactive Sliders & Configuration -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h3>Closed-Loop Motor Parameters &amp; PID Tuning</h3>
+                        <span class="badge badge-info">Real-time Numerical Integration</span>
+                    </div>
+
+                    <div class="sliders-form-grid">
+                        <!-- Target Speed -->
+                        <div class="slider-control-group">
+                            <div class="slider-header">
+                                <label for="slider-target-rpm">Target Setpoint (RPM):</label>
+                                <span class="slider-val-badge" id="lbl-target-rpm">1500 RPM</span>
+                            </div>
+                            <input type="range" min="0" max="3000" step="50" value="1500" class="range-slider" id="slider-target-rpm">
+                            <span class="slider-hint">Desired motor angular velocity reference</span>
+                        </div>
+
+                        <!-- Supply Voltage -->
+                        <div class="slider-control-group">
+                            <div class="slider-header">
+                                <label for="slider-voltage">Supply Voltage (V):</label>
+                                <span class="slider-val-badge" id="lbl-voltage">12.0 V</span>
+                            </div>
+                            <input type="range" min="0" max="24" step="0.5" value="12.0" class="range-slider" id="slider-voltage">
+                            <span class="slider-hint">DC power supply rail applied to L293D bridge</span>
+                        </div>
+
+                        <!-- External Mechanical Load Torque -->
+                        <div class="slider-control-group">
+                            <div class="slider-header">
+                                <label for="slider-load">Mechanical Load Torque (N&middot;m):</label>
+                                <span class="slider-val-badge text-amber" id="lbl-load">0.000 N&middot;m</span>
+                            </div>
+                            <input type="range" min="0" max="0.08" step="0.002" value="0.0" class="range-slider" id="slider-load">
+                            <span class="slider-hint">External brake torque $T_{load}$ opposing shaft motion</span>
+                        </div>
+
+                        <!-- Proportional Gain Kp -->
+                        <div class="slider-control-group">
+                            <div class="slider-header">
+                                <label for="slider-kp">Proportional Gain (Kp):</label>
+                                <span class="slider-val-badge" id="lbl-kp">0.085</span>
+                            </div>
+                            <input type="range" min="0.00" max="0.50" step="0.005" value="0.085" class="range-slider" id="slider-kp">
+                            <span class="slider-hint">Controller drive proportional to instantaneous error</span>
+                        </div>
+
+                        <!-- Integral Gain Ki -->
+                        <div class="slider-control-group">
+                            <div class="slider-header">
+                                <label for="slider-ki">Integral Gain (Ki):</label>
+                                <span class="slider-val-badge" id="lbl-ki">0.008</span>
+                            </div>
+                            <input type="range" min="0.00" max="0.05" step="0.001" value="0.008" class="range-slider" id="slider-ki">
+                            <span class="slider-hint">Accumulated error integrator to eliminate steady-state offset</span>
+                        </div>
+
+                        <!-- Derivative Gain Kd -->
+                        <div class="slider-control-group">
+                            <div class="slider-header">
+                                <label for="slider-kd">Derivative Gain (Kd):</label>
+                                <span class="slider-val-badge" id="lbl-kd">0.002</span>
+                            </div>
+                            <input type="range" min="0.00" max="0.02" step="0.0005" value="0.002" class="range-slider" id="slider-kd">
+                            <span class="slider-hint">Rate-of-change damper to suppress oscillatory overshoot</span>
+                        </div>
+
+                        <!-- Viscous Friction b -->
+                        <div class="slider-control-group">
+                            <div class="slider-header">
+                                <label for="slider-friction">Viscous Friction Coefficient (b):</label>
+                                <span class="slider-val-badge" id="lbl-friction">0.00012</span>
+                            </div>
+                            <input type="range" min="0.00005" max="0.00080" step="0.00002" value="0.00012" class="range-slider" id="slider-friction">
+                            <span class="slider-hint">Shaft drag $b \cdot \omega$ (bearing wear simulation)</span>
+                        </div>
+
+                        <!-- Motor Direction & Quick Presets -->
+                        <div class="slider-control-group">
+                            <div class="slider-header">
+                                <label>Motor Direction &amp; State:</label>
+                            </div>
+                            <div class="btn-group-row">
+                                <button class="btn btn-outline-cyan active" id="btn-dir-cw">Clockwise (CW)</button>
+                                <button class="btn btn-outline-cyan" id="btn-dir-ccw">Counter-Clockwise (CCW)</button>
+                                <button class="btn btn-danger" id="btn-motor-halt">Emergency Stop</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Physics Differential Equations & Live Internal States -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h3>Differential Equations &amp; Dynamic State</h3>
+                        <span class="badge badge-success">Coupled Multi-Physics</span>
+                    </div>
+
+                    <div class="equations-box">
+                        <div class="math-eq">
+                            <span class="math-label">ELECTRICAL ODE:</span>
+                            <code>L &middot; (di/dt) = V - R &middot; i - Ke &middot; &omega;</code>
+                        </div>
+                        <div class="math-eq">
+                            <span class="math-label">MECHANICAL ODE:</span>
+                            <code>J &middot; (d&omega;/dt) = Kt &middot; i - b &middot; &omega; - Tload</code>
+                        </div>
+                        <div class="math-eq">
+                            <span class="math-label">ANGULAR VELOCITY &rarr; RPM:</span>
+                            <code>RPM = &omega; &middot; 60 / (2 &middot; &pi;)</code>
+                        </div>
+                    </div>
+
+                    <div class="live-physics-readouts">
+                        <div class="physics-stat-card">
+                            <span class="p-title">Armature Current (i)</span>
+                            <span class="p-val" id="p-armature-current">0.00 A</span>
+                            <span class="p-sub">Dynamic inductive current</span>
+                        </div>
+
+                        <div class="physics-stat-card">
+                            <span class="p-title">Back-EMF (Ke &middot; &omega;)</span>
+                            <span class="p-val" id="p-back-emf">0.00 V</span>
+                            <span class="p-sub">Counter-electromotive force</span>
+                        </div>
+
+                        <div class="physics-stat-card">
+                            <span class="p-title">Electromagnetic Torque</span>
+                            <span class="p-val" id="p-torque">0.000 N&middot;m</span>
+                            <span class="p-sub">Torque generated by rotor</span>
+                        </div>
+
+                        <div class="physics-stat-card">
+                            <span class="p-title">L293D Output Voltage</span>
+                            <span class="p-val" id="p-v-out">0.0 V</span>
+                            <span class="p-sub">Effective applied motor voltage</span>
+                        </div>
+
+                        <div class="physics-stat-card">
+                            <span class="p-title">Rotor Inertia (J)</span>
+                            <span class="p-val">0.00035 kg&middot;m&sup2;</span>
+                            <span class="p-sub">Calibrated dynamic inertia</span>
+                        </div>
+
+                        <div class="physics-stat-card">
+                            <span class="p-title">Armature Resistance (R)</span>
+                            <span class="p-val">2.00 &Omega;</span>
+                            <span class="p-sub">Rotor winding resistance</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: SENSOR LABORATORY ================= -->
+        <section id="tab-sensor-lab" class="tab-pane">
+            <div class="sensors-grid-3col">
+                <!-- Sensor 1: Optical Rotary Encoder -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div class="sensor-title-badge">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+                            <h3>Optical Rotary Encoder</h3>
+                        </div>
+                        <span class="badge badge-info">20 PPR Slotted Disc</span>
+                    </div>
+
+                    <div class="sensor-readout-card">
+                        <div class="readout-large">
+                            <span class="r-num text-teal" id="enc-rpm">0.0</span>
+                            <span class="r-unit">RPM</span>
+                        </div>
+                        <span class="r-desc">Calculated Speed from Pulse Timing</span>
+                    </div>
+
+                    <div class="sensor-details-list">
+                        <div class="detail-row">
+                            <span>Accumulated Pulses:</span>
+                            <strong id="enc-total-pulses">0</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Opto-Coupler Beam:</span>
+                            <strong id="enc-slot-state" class="text-green">CLEAR</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Quadrature Channel A:</span>
+                            <strong id="enc-quad-a">LOW</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Quadrature Channel B:</span>
+                            <strong id="enc-quad-b">LOW</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Encoder Fault Injection:</span>
+                            <strong id="enc-fault-status" class="text-muted">NORMAL</strong>
+                        </div>
+                    </div>
+
+                    <div class="sensor-note">
+                        <strong>Principle:</strong> As the slotted disc attached to the DC motor shaft rotates, optical slots interrupt the infrared light beam, triggering hardware timer input-capture interrupts on STM32 pin D2.
+                    </div>
+                </div>
+
+                <!-- Sensor 2: DHT11 Environmental & Motor Temperature -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div class="sensor-title-badge">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                            <h3>DHT11 Digital Sensor</h3>
+                        </div>
+                        <span class="badge badge-warning">Single-Wire Protocol</span>
+                    </div>
+
+                    <div class="dual-readouts-grid">
+                        <div class="sensor-readout-card">
+                            <div class="readout-large">
+                                <span class="r-num text-red" id="dht-motor-temp">25.0</span>
+                                <span class="r-unit">&deg;C</span>
+                            </div>
+                            <span class="r-desc">Motor Surface Temp ($I^2 R$)</span>
+                        </div>
+
+                        <div class="sensor-readout-card">
+                            <div class="readout-large">
+                                <span class="r-num text-cyan" id="dht-humidity">55</span>
+                                <span class="r-unit">%</span>
+                            </div>
+                            <span class="r-desc">Relative Humidity</span>
+                        </div>
+                    </div>
+
+                    <div class="sensor-control-subbox">
+                        <label for="slider-ambient-temp">Ambient Room Temperature:</label>
+                        <div class="slider-with-val">
+                            <input type="range" min="15" max="45" step="1" value="25" class="range-slider" id="slider-ambient-temp">
+                            <span class="slider-val-badge" id="lbl-ambient-temp">25 &deg;C</span>
+                        </div>
+                    </div>
+
+                    <div class="sensor-details-list">
+                        <div class="detail-row">
+                            <span>Thermal Resistance ($R_{th}$):</span>
+                            <strong>18.5 &deg;C / W</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Thermal Capacity ($C_{th}$):</span>
+                            <strong>45.0 J / &deg;C</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Thermal Dissipation ($P_{loss}$):</span>
+                            <strong id="dht-ploss">0.00 W</strong>
+                        </div>
+                    </div>
+
+                    <div class="sensor-note">
+                        <strong>Thermal ODE:</strong> $\frac{dT_{motor}}{dt} = \frac{P_{loss} - (T_{motor} - T_{ambient})/R_{th}}{C_{th}}$. Copper losses in windings cause physical motor temperature to rise dynamically under load.
+                    </div>
+                </div>
+
+                <!-- Sensor 3: HC-SR04 Ultrasonic Distance Sensor -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div class="sensor-title-badge">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6"/></svg>
+                            <h3>HC-SR04 Ultrasonic Sensor</h3>
+                        </div>
+                        <span class="badge badge-info">Acoustic Time of Flight</span>
+                    </div>
+
+                    <div class="sensor-readout-card">
+                        <div class="readout-large">
+                            <span class="r-num text-amber" id="us-dist">25.0</span>
+                            <span class="r-unit">cm</span>
+                        </div>
+                        <span class="r-desc">Measured Distance to Obstacle</span>
+                    </div>
+
+                    <div class="sensor-control-subbox">
+                        <label for="slider-obstacle-dist">Movable 3D Obstacle Position:</label>
+                        <div class="slider-with-val">
+                            <input type="range" min="3" max="150" step="1" value="25" class="range-slider" id="slider-obstacle-dist">
+                            <span class="slider-val-badge" id="lbl-obstacle-dist">25 cm</span>
+                        </div>
+                    </div>
+
+                    <div class="sensor-details-list">
+                        <div class="detail-row">
+                            <span>Time of Flight (round-trip):</span>
+                            <strong id="us-tof">1453 &mu;s</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Acoustic Velocity ($v_{sound}$):</span>
+                            <strong id="us-speed">346.4 m/s</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Trigger Pulse Width:</span>
+                            <strong>10.0 &mu;s</strong>
+                        </div>
+                    </div>
+
+                    <div class="sensor-note">
+                        <strong>Acoustics:</strong> $v_{sound} = 331.3 + 0.606 \times T_{ambient}$. Distance is computed via simulated ultrasonic reflection time from the movable target obstacle on the workbench.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 5: LIVE MONITORING ================= -->
+        <section id="tab-live-monitoring" class="tab-pane">
+            <!-- 6-Channel Oscilloscope Grid -->
+            <div class="charts-6ch-grid">
+                <!-- Channel 1: Speed Tracking -->
+                <div class="panel-card chart-card">
+                    <div class="panel-header">
+                        <div>
+                            <h3>CH 1: Target vs Actual Motor Speed (RPM)</h3>
+                            <p class="panel-subtitle">Dynamic tracking &amp; hunting analysis</p>
+                        </div>
+                        <div class="legend-badges">
+                            <span class="badge badge-setpoint">Target</span>
+                            <span class="badge badge-feedback">Actual</span>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-medium">
+                        <canvas id="liveTrackingChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Channel 2: Tracking Error Transient -->
+                <div class="panel-card chart-card">
+                    <div class="panel-header">
+                        <div>
+                            <h3>CH 2: Tracking Error Transient [e(t)]</h3>
+                            <p class="panel-subtitle">Error deviation around equilibrium</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-medium">
+                        <canvas id="errorTransientChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Channel 3: PWM Output & Voltage -->
+                <div class="panel-card chart-card">
+                    <div class="panel-header">
+                        <div>
+                            <h3>CH 3: Controller PWM Duty Cycle (%)</h3>
+                            <p class="panel-subtitle">L293D Bridge drive effort</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-medium">
+                        <canvas id="pwmOutputChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Channel 4: Armature Current & Power -->
+                <div class="panel-card chart-card">
+                    <div class="panel-header">
+                        <div>
+                            <h3>CH 4: Dynamic Armature Current (A)</h3>
+                            <p class="panel-subtitle">Inductive rotor current</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-medium">
+                        <canvas id="currentPowerChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Channel 5: Thermal Dynamics -->
+                <div class="panel-card chart-card">
+                    <div class="panel-header">
+                        <div>
+                            <h3>CH 5: Motor &amp; Ambient Temperatures (&deg;C)</h3>
+                            <p class="panel-subtitle">Joule heating thermal transient</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-medium">
+                        <canvas id="thermalChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Channel 6: Ultrasonic Target Distance -->
+                <div class="panel-card chart-card">
+                    <div class="panel-header">
+                        <div>
+                            <h3>CH 6: Ultrasonic Obstacle Distance (cm)</h3>
+                            <p class="panel-subtitle">Time-of-flight acoustic range</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-medium">
+                        <canvas id="ultrasonicChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 6: SIGNAL ANALYSIS ================= -->
+        <section id="tab-signal-analysis" class="tab-pane">
+            <div class="signal-analysis-layout">
+                <!-- Digital Filtering Comparison (Raw vs Moving Average vs Butterworth) -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div>
+                            <h3>Digital Signal Filtering Comparison</h3>
+                            <p class="panel-subtitle">Raw Telemetry vs 5-Tap Moving Average vs 2nd-Order Butterworth Low-Pass Filter</p>
+                        </div>
+                        <div class="legend-badges">
+                            <span class="badge badge-gray">Raw Speed</span>
+                            <span class="badge badge-amber">Moving Avg</span>
+                            <span class="badge badge-feedback">Butterworth Low-Pass</span>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-large">
+                        <canvas id="filterComparisonChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Frequency Spectrum Analysis (FFT) & Mathematical Feature Extraction -->
+                <div class="charts-dual-grid">
+                    <!-- FFT Spectrum -->
+                    <div class="panel-card">
+                        <div class="panel-header">
+                            <div>
+                                <h3>FFT Frequency Power Spectrum</h3>
+                                <p class="panel-subtitle">Fast Fourier Transform with Hanning Window</p>
+                            </div>
+                            <span class="badge badge-teal" id="fft-dominant-badge">Peak: 0.0 Hz</span>
+                        </div>
+                        <div class="chart-wrapper-medium">
+                            <canvas id="fftSpectrumChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Comprehensive Feature Table -->
+                    <div class="panel-card">
+                        <div class="panel-header">
+                            <h3>Mathematical Transient Feature Set</h3>
+                            <span class="badge badge-info">100-Sample Window</span>
+                        </div>
+                        <div class="features-table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Metric Name</th>
+                                        <th>Observed Value</th>
+                                        <th>Engineering Interpretation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Error Variance (&sigma;&sup2;)</strong></td>
+                                        <td id="sig-var" class="text-teal">--</td>
+                                        <td>Dispersion of error around equilibrium</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Mean Absolute Error (MAE)</strong></td>
+                                        <td id="sig-mae" class="text-teal">--</td>
+                                        <td>Average steady-state offset</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Extrema Peak Count</strong></td>
+                                        <td id="sig-peaks" class="text-teal">--</td>
+                                        <td>Number of oscillatory peaks in window</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Zero Crossings</strong></td>
+                                        <td id="sig-zc" class="text-teal">--</td>
+                                        <td>Equilibrium axis phase reversals</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Decay Damping Rate (&lambda;)</strong></td>
+                                        <td id="sig-decay" class="text-teal">--</td>
+                                        <td>Logarithmic damping rate (&lt;0 = decaying)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Dominant Frequency ($f_{osc}$)</strong></td>
+                                        <td id="sig-freq" class="text-teal">--</td>
+                                        <td>Highest amplitude oscillation harmonic</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Spectral Peak Amplitude</strong></td>
+                                        <td id="sig-power" class="text-teal">--</td>
+                                        <td>FFT energy at dominant oscillation peak</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 7: AI DIAGNOSIS ================= -->
+        <section id="tab-ai-diagnostics" class="tab-pane">
+            <div class="xai-dashboard-grid">
+                <!-- Primary Classification & Model Confidence -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h3>Machine Learning Stability Classification</h3>
+                        <span class="version-tag" id="xai-model-tag">RandomForest v1.0.0</span>
+                    </div>
+
+                    <div class="classification-showcase">
+                        <div class="classification-pill pill-green" id="xai-class-pill">
+                            <span id="xai-class-name">WELL_DAMPED</span>
+                        </div>
+                        <div class="confidence-bar-container">
+                            <div class="confidence-bar-labels">
+                                <span>Model Confidence:</span>
+                                <span id="xai-conf-text">98.5%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" id="xai-conf-bar" style="width: 98.5%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Side-by-Side Model vs Rule-based Comparison -->
+                    <div class="model-rule-compare-box">
+                        <div class="compare-col">
+                            <span class="cmp-title">AI MODEL PREDICTION:</span>
+                            <strong id="cmp-ai-class" class="text-teal">WELL_DAMPED</strong>
+                            <span class="cmp-sub">Multi-layer Random Forest</span>
+                        </div>
+                        <div class="compare-divider">vs</div>
+                        <div class="compare-col">
+                            <span class="cmp-title">RULE-BASED BASELINE:</span>
+                            <strong id="cmp-rule-class" class="text-primary">WELL_DAMPED</strong>
+                            <span class="cmp-sub">Deterministic Thresholds</span>
+                        </div>
+                    </div>
+
+                    <div class="action-recommendation-box">
+                        <span class="action-title">PRESCRIPTIVE PID TUNING RECOMMENDATION:</span>
+                        <p id="xai-rec-action" class="action-desc">Control parameters are in optimal range. Rise time is swift with negligible overshoot.</p>
+                    </div>
+                </div>
+
+                <!-- Explainable AI (XAI) Root Cause & Contributing Features -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h3>Explainable AI (XAI) Root Cause Analysis</h3>
+                        <span class="badge badge-info">Feature Importance Breakdown</span>
+                    </div>
+
+                    <div class="xai-explanation-box">
+                        <div class="xai-subheading">PHYSICAL PHENOMENON OBSERVED:</div>
+                        <p id="xai-observed-pattern" class="xai-text">Motor speed reaches target setpoint within 350 ms with smooth critically-damped trajectory.</p>
+
+                        <div class="xai-subheading">ROOT CAUSE BREAKDOWN:</div>
+                        <p id="xai-root-cause" class="xai-text">The combination of proportional gain (Kp=0.085) and derivative damping (Kd=0.002) balances motor inertia and back-EMF without triggering limit cycles.</p>
+                    </div>
+
+                    <div class="xai-features-container">
+                        <span class="xai-subheading">PRIMARY CONTRIBUTING FEATURES:</span>
+                        <div class="feature-bar-list" id="xai-features-bar-list">
+                            <div class="feat-bar-item">
+                                <div class="f-info"><span>Decay Damping Rate (&lambda;)</span><span class="f-pct">42%</span></div>
+                                <div class="f-track"><div class="f-bar" style="width: 42%;"></div></div>
+                            </div>
+                            <div class="feat-bar-item">
+                                <div class="f-info"><span>Extrema Peak Count</span><span class="f-pct">28%</span></div>
+                                <div class="f-track"><div class="f-bar" style="width: 28%;"></div></div>
+                            </div>
+                            <div class="feat-bar-item">
+                                <div class="f-info"><span>Error Variance</span><span class="f-pct">18%</span></div>
+                                <div class="f-track"><div class="f-bar" style="width: 18%;"></div></div>
+                            </div>
+                            <div class="feat-bar-item">
+                                <div class="f-info"><span>Mean Absolute Error</span><span class="f-pct">12%</span></div>
+                                <div class="f-track"><div class="f-bar" style="width: 12%;"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 8: EXPERIMENT LAB ================= -->
+        <section id="tab-experiment-lab" class="tab-pane">
+            <div class="simulation-alert-banner">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div>
+                    <strong>10 INDUSTRIAL PREDEFINED EXPERIMENT SCENARIOS</strong>
+                    <p>Execute reproducible physical control-loop test scenarios. Each experiment injects validated dynamic disturbances to evaluate system response and verify AI diagnosis.</p>
+                </div>
+            </div>
+
+            <div class="scenarios-grid-10">
+                <!-- Experiment 1 -->
+                <div class="scenario-card" id="card-exp-1">
+                    <div class="scenario-header">
+                        <h4>01. Well-Damped Step Response</h4>
+                        <span class="scenario-tag tag-green">Stable</span>
+                    </div>
+                    <p class="scenario-desc">Optimal PID tuning ($K_p=0.085, K_i=0.008, K_d=0.002$). Swift settling without sustained hunting.</p>
+                    <button class="btn btn-primary btn-scenario" onclick="runExperiment('EXP_01_STABLE')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 2 -->
+                <div class="scenario-card" id="card-exp-2">
+                    <div class="scenario-header">
+                        <h4>02. Sudden Load Step Disturbance</h4>
+                        <span class="scenario-tag tag-amber">Disturbance</span>
+                    </div>
+                    <p class="scenario-desc">Injects sudden $0.040\,\text{N}\cdot\text{m}$ brake load at $t=2.0\text{s}$ to observe transient speed droop and recovery.</p>
+                    <button class="btn btn-warning btn-scenario" onclick="runExperiment('EXP_02_LOAD_STEP')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 3 -->
+                <div class="scenario-card" id="card-exp-3">
+                    <div class="scenario-header">
+                        <h4>03. Sudden Load Release Recovery</h4>
+                        <span class="scenario-tag tag-amber">Disturbance</span>
+                    </div>
+                    <p class="scenario-desc">Initial heavy mechanical load abruptly released at $t=2.0\text{s}$, evaluating anti-windup overshoot control.</p>
+                    <button class="btn btn-warning btn-scenario" onclick="runExperiment('EXP_03_LOAD_RELEASE')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 4 -->
+                <div class="scenario-card" id="card-exp-4">
+                    <div class="scenario-header">
+                        <h4>04. Decaying Transient Oscillation</h4>
+                        <span class="scenario-tag tag-amber">Underdamped</span>
+                    </div>
+                    <p class="scenario-desc">Underdamped tuning with low derivative damping ($K_d=0$). Successive peaks decay exponentially.</p>
+                    <button class="btn btn-warning btn-scenario" onclick="runExperiment('EXP_04_DECAYING_OSC')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 5 -->
+                <div class="scenario-card" id="card-exp-5">
+                    <div class="scenario-header">
+                        <h4>05. Sustained Limit Cycle Oscillation</h4>
+                        <span class="scenario-tag tag-red">Unstable</span>
+                    </div>
+                    <p class="scenario-desc">High proportional gain ($K_p=0.320$) drives system into persistent non-decaying limit cycle hunting.</p>
+                    <button class="btn btn-danger btn-scenario" onclick="runExperiment('EXP_05_SUSTAINED_OSC')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 6 -->
+                <div class="scenario-card" id="card-exp-6">
+                    <div class="scenario-header">
+                        <h4>06. Growing Divergent Oscillation</h4>
+                        <span class="scenario-tag tag-red">Divergent</span>
+                    </div>
+                    <p class="scenario-desc">Destabilizing excessive gain ($K_p=0.480$) causing oscillation amplitude to expand until actuator saturation.</p>
+                    <button class="btn btn-danger btn-scenario" onclick="runExperiment('EXP_06_GROWING_OSC')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 7 -->
+                <div class="scenario-card" id="card-exp-7">
+                    <div class="scenario-header">
+                        <h4>07. Power Supply Voltage Sag</h4>
+                        <span class="scenario-tag tag-purple">Electrical Fault</span>
+                    </div>
+                    <p class="scenario-desc">Supply rail drops from $12.0\,\text{V}$ to $8.0\,\text{V}$, triggering PWM saturation and controller compensation lag.</p>
+                    <button class="btn btn-secondary btn-scenario" onclick="runExperiment('EXP_07_VOLTAGE_SAG')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 8 -->
+                <div class="scenario-card" id="card-exp-8">
+                    <div class="scenario-header">
+                        <h4>08. High Friction &amp; Bearing Wear</h4>
+                        <span class="scenario-tag tag-amber">Mechanical Wear</span>
+                    </div>
+                    <p class="scenario-desc">Quadruples shaft friction coefficient to simulate bearing degradation and increased steady-state current draw.</p>
+                    <button class="btn btn-warning btn-scenario" onclick="runExperiment('EXP_08_HIGH_FRICTION')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 9 -->
+                <div class="scenario-card" id="card-exp-9">
+                    <div class="scenario-header">
+                        <h4>09. Intermittent Encoder Pulse Fault</h4>
+                        <span class="scenario-tag tag-red">Sensor Fault</span>
+                    </div>
+                    <p class="scenario-desc">Simulates optical sensor pulse dropouts, triggering apparent speed collapses and diagnostic fault detection.</p>
+                    <button class="btn btn-danger btn-scenario" onclick="runExperiment('EXP_09_ENCODER_FAULT')">Run Experiment</button>
+                </div>
+
+                <!-- Experiment 10 -->
+                <div class="scenario-card" id="card-exp-10">
+                    <div class="scenario-header">
+                        <h4>10. Heavy Feedback Noise &amp; Jitter</h4>
+                        <span class="scenario-tag tag-purple">Noise Edge Case</span>
+                    </div>
+                    <p class="scenario-desc">Injects Gaussian jitter on feedback channel to verify digital filter attenuation and rule out false alarms.</p>
+                    <button class="btn btn-secondary btn-scenario" onclick="runExperiment('EXP_10_NOISY_FEEDBACK')">Run Experiment</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 9: MODEL EVALUATION ================= -->
+        <section id="tab-model-performance" class="tab-pane">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-title">MACRO F1-SCORE</span>
+                    <div class="metric-body">
+                        <span class="metric-number text-teal" id="perf-macro-f1">97.8%</span>
+                    </div>
+                    <span class="metric-sub">Harmonic mean across 3 stability classes</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">OVERALL TEST ACCURACY</span>
+                    <div class="metric-body">
+                        <span class="metric-number" id="perf-acc">98.2%</span>
+                    </div>
+                    <span class="metric-sub">Held-out validation episode test split</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">INFERENCE LATENCY</span>
+                    <div class="metric-body">
+                        <span class="metric-number text-green" id="perf-lat">0.095</span>
+                        <span class="metric-unit">ms</span>
+                    </div>
+                    <span class="metric-sub">Sub-millisecond real-time edge speed</span>
+                </div>
+
+                <div class="metric-card">
+                    <span class="metric-title">TRAINING DATASET SIZE</span>
+                    <div class="metric-body">
+                        <span class="metric-number">450</span>
+                        <span class="metric-unit">runs</span>
+                    </div>
+                    <span class="metric-sub">Multi-Physics Simulation Engine Suite v1</span>
+                </div>
+            </div>
+
+            <!-- Confusion Matrix Panel -->
+            <div class="panel-card">
+                <div class="panel-header">
+                    <h3>Classification Confusion Matrix (Held-out Test Split)</h3>
+                    <span class="badge badge-info">3-Class Leak-Free Episode Split</span>
+                </div>
+
+                <div class="confusion-matrix-wrapper">
+                    <table class="confusion-table">
+                        <thead>
+                            <tr>
+                                <th>Actual \ Predicted</th>
+                                <th>WELL_DAMPED</th>
+                                <th>SUSTAINED_OSCILLATION</th>
+                                <th>DECAYING_OSCILLATION</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>WELL_DAMPED</th>
+                                <td class="cell-hit">148</td>
+                                <td class="cell-miss">1</td>
+                                <td class="cell-miss">1</td>
+                            </tr>
+                            <tr>
+                                <th>SUSTAINED_OSCILLATION</th>
+                                <td class="cell-miss">1</td>
+                                <td class="cell-hit">149</td>
+                                <td class="cell-miss">0</td>
+                            </tr>
+                            <tr>
+                                <th>DECAYING_OSCILLATION</th>
+                                <td class="cell-miss">3</td>
+                                <td class="cell-miss">3</td>
+                                <td class="cell-hit">144</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 10: SIMULATION HISTORY ================= -->
+        <section id="tab-history-reports" class="tab-pane">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <div>
+                        <h3>Recorded Test Sessions &amp; Diagnostic Logs</h3>
+                        <p class="panel-subtitle">Persisted simulation runs and telemetry logs in SQLite database</p>
+                    </div>
+                    <div class="btn-group-row">
+                        <button class="btn btn-secondary" onclick="loadSessionsList()">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+                            Refresh List
+                        </button>
+                        <a href="/api/simulation/export/csv" class="btn btn-primary">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Download Telemetry CSV
+                        </a>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Session ID</th>
+                                <th>Start Timestamp</th>
+                                <th>Scenario ID</th>
+                                <th>Mode</th>
+                                <th>Sample Count</th>
+                                <th>Final Diagnosis</th>
+                                <th>Execution Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessions-table-body">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">Loading recorded sessions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 11: SYSTEM SETTINGS ================= -->
+        <section id="tab-system-settings" class="tab-pane">
+            <div class="settings-grid">
+                <!-- Simulation Engine Configuration -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h3>Simulation Engine Parameters</h3>
+                    </div>
+                    <ul class="specs-list">
+                        <li><strong>Engine Architecture:</strong> Coupled Electro-Mechanical RK4 / Forward-Euler with 10 Micro-Steps</li>
+                        <li><strong>Sampling Frequency:</strong> 50 Hz (&Delta;t = 20.0 ms timestep)</li>
+                        <li><strong>Sub-step Resolution:</strong> 2.0 ms numerical micro-integration</li>
+                        <li><strong>Rotary Optical Encoder:</strong> 20 PPR slotted disc with quadrature logic</li>
+                        <li><strong>Thermal Dissipation Model:</strong> Dynamic copper loss heating ($I^2 R$) with convective cooling</li>
+                        <li><strong>Acoustic Model:</strong> Speed of sound $v = 331.3 + 0.606 \times T$</li>
+                        <li><strong>Mode:</strong> 100% Software-Only Simulation (Zero Physical Hardware Required)</li>
+                    </ul>
+                </div>
+
+                <!-- Hardware Serial Fallback (Optional) -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h3>Physical Hardware UART Bridge (Optional)</h3>
+                    </div>
+                    <p class="panel-subtitle">When a physical STM32 NUCLEO board is attached via USB, this bridge routes raw serial telemetry into the platform.</p>
+                    
+                    <div class="form-group" style="margin-top: 1rem;">
+                        <label for="com-port-select">Available COM Port:</label>
+                        <select id="com-port-select" class="form-control">
+                            <option value="">-- Click Scan Ports --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="baud-rate-select">Baud Rate:</label>
+                        <select id="baud-rate-select" class="form-control">
+                            <option value="115200" selected>115200 (Standard STM32 UART)</option>
+                            <option value="9600">9600</option>
+                            <option value="921600">921600 (High Speed)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-secondary" onclick="scanComPorts()">Scan COM Ports</button>
+                        <button class="btn btn-primary" onclick="connectHardwareSerial()">Connect STM32</button>
+                        <button class="btn btn-danger" onclick="disconnectHardwareSerial()">Disconnect</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- REAL-LIFE HARDWARE COMPONENT GUIDE & MARKINGS MODAL                       -->
+    <!-- ========================================================================= -->
+    <div class="hw-modal-backdrop" id="hw-guide-modal">
+        <div class="hw-modal-dialog">
+            <div class="hw-modal-header">
+                <div class="hw-modal-title-group">
+                    <span class="hw-modal-tag">REAL-LIFE HARDWARE ATLAS &amp; MARKINGS GUIDE</span>
+                    <h2>Virtual Laboratory Component Architecture</h2>
+                    <p class="hw-modal-subtitle">100% Software-Only Simulation Reference &bull; Physical Silkscreen Markings, Pinout Schematics, and Mathematical Models for all 7 Laboratory Devices.</p>
+                </div>
+                <button class="hw-modal-close" id="hw-guide-close-btn" title="Close Guide">&times;</button>
+            </div>
+
+            <!-- Quick Jump Component Navigation Bar -->
+            <div class="hw-quick-nav">
+                <a href="#hw-comp-1" class="hw-nav-chip"><span class="chip-num">1</span> STM32 Nucleo</a>
+                <a href="#hw-comp-2" class="hw-nav-chip"><span class="chip-num">2</span> L293D Driver</a>
+                <a href="#hw-comp-3" class="hw-nav-chip"><span class="chip-num">3</span> RS-380 Motor</a>
+                <a href="#hw-comp-4" class="hw-nav-chip"><span class="chip-num">4</span> 20-PPR Encoder</a>
+                <a href="#hw-comp-5" class="hw-nav-chip"><span class="chip-num">5</span> DHT11 Sensor</a>
+                <a href="#hw-comp-6" class="hw-nav-chip"><span class="chip-num">6</span> HC-SR04 Ultrasonic</a>
+                <a href="#hw-comp-7" class="hw-nav-chip"><span class="chip-num">7</span> DC Power Supply</a>
+            </div>
+
+            <div class="hw-modal-body">
+                <!-- ================= 1. STM32 NUCLEO-F446RE ================= -->
+                <article class="hw-card" id="hw-comp-1">
+                    <div class="hw-card-header">
+                        <div class="hw-card-badge-row">
+                            <span class="hw-card-num-badge badge-cyan">[COMPONENT 1 / 7]</span>
+                            <span class="hw-category-tag">CENTRAL MCU CONTROLLER</span>
+                        </div>
+                        <h3>STM32 NUCLEO-F446RE Development Board</h3>
+                        <div class="hw-sub-info">
+                            <span><strong>Manufacturer:</strong> STMicroelectronics</span> &bull; 
+                            <span><strong>Package:</strong> LQFP-64</span> &bull; 
+                            <span><strong>Silicon Part No:</strong> STM32F446RET6</span> &bull; 
+                            <span><strong>Board Rev:</strong> MB1136 rev C</span>
+                        </div>
+                    </div>
+
+                    <div class="hw-card-grid">
+                        <div class="hw-card-visual">
+                            <!-- Real-Life STM32 Nucleo Schematic SVG -->
+                            <div class="hw-svg-wrapper">
+                                <svg viewBox="0 0 400 320" class="hw-schematic-svg" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- White PCB outline -->
+                                    <rect x="20" y="20" width="360" height="280" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="3"/>
+                                    
+                                    <!-- Top ST-LINK Perforation Cut Line -->
+                                    <line x1="20" y1="90" x2="380" y2="90" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4"/>
+                                    <text x="25" y="84" font-size="9" fill="#64748b" font-family="monospace">ST-LINK CUT LINE</text>
+                                    
+                                    <!-- Mini-USB Port -->
+                                    <rect x="160" y="10" width="80" height="24" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                                    <text x="175" y="26" font-size="9" fill="#0f172a" font-weight="bold">MINI-USB</text>
+
+                                    <!-- ST-LINK Chip -->
+                                    <rect x="165" y="45" width="70" height="32" rx="2" fill="#09090b" stroke="#334155" stroke-width="1.5"/>
+                                    <text x="172" y="65" font-size="8" fill="#38bdf8" font-family="monospace">STM32F103</text>
+
+                                    <!-- Left Morpho Header CN7 -->
+                                    <rect x="35" y="105" width="22" height="180" rx="2" fill="#09090b"/>
+                                    <text x="38" y="200" font-size="8" fill="#e2e8f0" font-family="monospace" transform="rotate(-90 38,200)">CN7 MORPHO</text>
+
+                                    <!-- Right Morpho Header CN10 -->
+                                    <rect x="343" y="105" width="22" height="180" rx="2" fill="#09090b"/>
+                                    <text x="346" y="200" font-size="8" fill="#e2e8f0" font-family="monospace" transform="rotate(-90 346,200)">CN10 MORPHO</text>
+
+                                    <!-- Arduino Headers CN5/CN6/CN8/CN9 -->
+                                    <rect x="65" y="115" width="16" height="75" rx="1.5" fill="#18181b"/>
+                                    <rect x="65" y="200" width="16" height="75" rx="1.5" fill="#18181b"/>
+                                    <rect x="319" y="115" width="16" height="75" rx="1.5" fill="#18181b"/>
+                                    <rect x="319" y="200" width="16" height="75" rx="1.5" fill="#18181b"/>
+
+                                    <!-- Central STM32F446RET6 LQFP-64 MCU -->
+                                    <rect x="150" y="150" width="100" height="100" rx="4" fill="#0f172a" stroke="#00f2fe" stroke-width="2"/>
+                                    <!-- Pin 1 Dot -->
+                                    <circle cx="162" cy="162" r="4" fill="#00f2fe"/>
+                                    <text x="160" y="188" font-size="10" fill="#ffffff" font-family="monospace" font-weight="bold">STM32F446</text>
+                                    <text x="160" y="204" font-size="9" fill="#94a3b8" font-family="monospace">RET6 ARM M4</text>
+                                    <text x="160" y="220" font-size="8" fill="#38bdf8" font-family="monospace">180MHz FPU</text>
+
+                                    <!-- B1 USER Button (Blue) -->
+                                    <rect x="95" y="245" width="24" height="24" rx="3" fill="#2563eb" stroke="#1d4ed8" stroke-width="2"/>
+                                    <circle cx="107" cy="257" r="6" fill="#1e40af"/>
+                                    <text x="86" y="280" font-size="8" fill="#1e3a8a" font-weight="bold">B1 USER</text>
+
+                                    <!-- B2 RESET Button (Black) -->
+                                    <rect x="281" y="245" width="24" height="24" rx="3" fill="#18181b" stroke="#334155" stroke-width="2"/>
+                                    <circle cx="293" cy="257" r="6" fill="#09090b"/>
+                                    <text x="272" y="280" font-size="8" fill="#334155" font-weight="bold">B2 RESET</text>
+
+                                    <!-- LD2 Green User Heartbeat LED (PA5) -->
+                                    <rect x="130" y="125" width="12" height="8" rx="1" fill="#10b981" stroke="#059669"/>
+                                    <text x="110" y="132" font-size="8" fill="#047857" font-weight="bold">LD2 (PA5)</text>
+
+                                    <!-- LD3 Red Power LED -->
+                                    <rect x="258" y="125" width="12" height="8" rx="1" fill="#ef4444" stroke="#b91c1c"/>
+                                    <text x="274" y="132" font-size="8" fill="#b91c1c" font-weight="bold">LD3 (PWR)</text>
+
+                                    <!-- Silkscreen Markings -->
+                                    <text x="145" y="112" font-size="12" fill="#0284c7" font-family="sans-serif" font-weight="bold">NUCLEO-F446RE</text>
+                                    <text x="165" y="270" font-size="8" fill="#475569" font-family="sans-serif">STMicroelectronics</text>
+                                </svg>
+                            </div>
+                            <span class="hw-svg-caption">Top Silkscreen View: STM32 NUCLEO-F446RE (64-pin Morpho &amp; Arduino V3 layout)</span>
+                        </div>
+
+                        <div class="hw-card-info">
+                            <h4>Real-Life Physical Markings Reference</h4>
+                            <table class="hw-table">
+                                <thead>
+                                    <tr>
+                                        <th>Real-Life Silkscreen Marking</th>
+                                        <th>Physical Board Location</th>
+                                        <th>Engineering Purpose</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>STM32F446RET6</code></td>
+                                        <td>Main MCU Top (LQFP-64)</td>
+                                        <td>ARM 32-bit Cortex-M4 CPU @ 180MHz with FPU &amp; DSP</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>NUCLEO-F446RE / MB1136</code></td>
+                                        <td>Center PCB Silkscreen</td>
+                                        <td>STMicroelectronics official board family &amp; Gerber revision</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>B1 (Blue) / B2 (Black)</code></td>
+                                        <td>Bottom Left / Right</td>
+                                        <td>User interrupt push-button (PC13) / Master HW reset button</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>LD2 (Green / PA5)</code></td>
+                                        <td>Near Arduino D13 / PA5</td>
+                                        <td>Active user status / 50 Hz control loop heartbeat indicator</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>CN7 &amp; CN10 MORPHO</code></td>
+                                        <td>Outer dual header rows</td>
+                                        <td>Direct access to all 64 GPIOs, timers, ADCs, and UART lines</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <h4>Simulation Hardware Connections</h4>
+                            <ul class="hw-pin-bullets">
+                                <li><strong>PA8 (D9 / TIM1_CH1):</strong> High-speed 20 kHz PWM command out &rarr; L293D ENA pin.</li>
+                                <li><strong>PB4 (D8) &amp; PB5 (D7):</strong> GPIO Direction outputs &rarr; L293D IN1 / IN2.</li>
+                                <li><strong>PA2 (D2 / EXTI2):</strong> External interrupt capture &larr; Optical rotary encoder pulses.</li>
+                                <li><strong>PB9 (D4):</strong> Bidirectional single-wire line &harr; DHT11 temperature/humidity sensor.</li>
+                                <li><strong>PC7 (D5) &amp; PC8 (D6):</strong> Ultrasonic trigger output &amp; echo input capture &larr; HC-SR04.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ================= 2. L293D MOTOR DRIVER ================= -->
+                <article class="hw-card" id="hw-comp-2">
+                    <div class="hw-card-header">
+                        <div class="hw-card-badge-row">
+                            <span class="hw-card-num-badge badge-blue">[COMPONENT 2 / 7]</span>
+                            <span class="hw-category-tag">POWER ELECTRONICS STAGE</span>
+                        </div>
+                        <h3>L293D Dual H-Bridge DC Motor Driver Module</h3>
+                        <div class="hw-sub-info">
+                            <span><strong>IC Designation:</strong> L293D (Texas Instruments / ST)</span> &bull; 
+                            <span><strong>Package:</strong> DIP-16 in socket</span> &bull; 
+                            <span><strong>PCB Color:</strong> Signature Royal Blue FR-4</span>
+                        </div>
+                    </div>
+
+                    <div class="hw-card-grid">
+                        <div class="hw-card-visual">
+                            <div class="hw-svg-wrapper">
+                                <svg viewBox="0 0 400 320" class="hw-schematic-svg" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Blue PCB -->
+                                    <rect x="25" y="20" width="350" height="280" rx="8" fill="#1e3a8a" stroke="#3b82f6" stroke-width="2.5"/>
+                                    
+                                    <!-- Silkscreen Header -->
+                                    <text x="90" y="48" font-size="16" fill="#ffffff" font-weight="bold" font-family="sans-serif">L293D MOTOR DRIVER</text>
+                                    <text x="135" y="68" font-size="10" fill="#93c5fd" font-family="monospace">DUAL H-BRIDGE MODULE</text>
+
+                                    <!-- DIP-16 Socket & IC -->
+                                    <rect x="140" y="100" width="120" height="160" rx="4" fill="#09090b" stroke="#475569" stroke-width="2"/>
+                                    <!-- Pin 1 Notch -->
+                                    <path d="M 185 100 A 15 15 0 0 0 215 100" fill="#1e293b"/>
+                                    <circle cx="155" cy="115" r="3" fill="#cbd5e1"/>
+                                    <text x="165" y="170" font-size="18" fill="#ffffff" font-weight="bold" font-family="sans-serif">L293D</text>
+                                    <text x="155" y="195" font-size="9" fill="#94a3b8" font-family="monospace">TI DUAL H-BRIDGE</text>
+
+                                    <!-- 16 DIP Pins -->
+                                    <g fill="#e2e8f0">
+                                        <rect x="126" y="110" width="14" height="6" rx="1"/>
+                                        <rect x="126" y="130" width="14" height="6" rx="1"/>
+                                        <rect x="126" y="150" width="14" height="6" rx="1"/>
+                                        <rect x="126" y="170" width="14" height="6" rx="1"/>
+                                        <rect x="126" y="190" width="14" height="6" rx="1"/>
+                                        <rect x="126" y="210" width="14" height="6" rx="1"/>
+                                        <rect x="126" y="230" width="14" height="6" rx="1"/>
+                                        <rect x="126" y="250" width="14" height="6" rx="1"/>
+                                        <rect x="260" y="110" width="14" height="6" rx="1"/>
+                                        <rect x="260" y="130" width="14" height="6" rx="1"/>
+                                        <rect x="260" y="150" width="14" height="6" rx="1"/>
+                                        <rect x="260" y="170" width="14" height="6" rx="1"/>
+                                        <rect x="260" y="190" width="14" height="6" rx="1"/>
+                                        <rect x="260" y="210" width="14" height="6" rx="1"/>
+                                        <rect x="260" y="230" width="14" height="6" rx="1"/>
+                                        <rect x="260" y="250" width="14" height="6" rx="1"/>
+                                    </g>
+
+                                    <!-- Green Screw Terminal Blocks -->
+                                    <!-- Motor Out Terminal Block -->
+                                    <rect x="300" y="130" width="55" height="85" rx="3" fill="#15803d" stroke="#166534" stroke-width="2"/>
+                                    <circle cx="327" cy="155" r="8" fill="#09090b"/>
+                                    <circle cx="327" cy="190" r="8" fill="#09090b"/>
+                                    <text x="295" y="230" font-size="9" fill="#86efac" font-weight="bold">MOTOR A (M+, M-)</text>
+
+                                    <!-- Power In Terminal Block -->
+                                    <rect x="45" y="130" width="55" height="85" rx="3" fill="#15803d" stroke="#166534" stroke-width="2"/>
+                                    <circle cx="72" cy="155" r="8" fill="#09090b"/>
+                                    <circle cx="72" cy="190" r="8" fill="#09090b"/>
+                                    <text x="45" y="230" font-size="9" fill="#86efac" font-weight="bold">VCC2 / GND</text>
+
+                                    <!-- Decoupling Capacitor -->
+                                    <circle cx="72" cy="90" r="16" fill="#18181b" stroke="#e2e8f0" stroke-width="2"/>
+                                    <line x1="62" y1="90" x2="82" y2="90" stroke="#94a3b8" stroke-width="2"/>
+                                    <text x="50" y="70" font-size="8" fill="#cbd5e1" font-family="monospace">100uF 25V</text>
+
+                                    <!-- Direction Status LEDs -->
+                                    <circle cx="215" cy="275" r="6" fill="#10b981"/>
+                                    <circle cx="185" cy="275" r="6" fill="#ef4444"/>
+                                    <text x="175" y="295" font-size="8" fill="#ffffff">DIR STATUS</text>
+                                </svg>
+                            </div>
+                            <span class="hw-svg-caption">Top Component Layout: L293D Module with DIP-16 Socket &amp; Terminal Blocks</span>
+                        </div>
+
+                        <div class="hw-card-info">
+                            <h4>Real-Life Physical Markings Reference</h4>
+                            <table class="hw-table">
+                                <thead>
+                                    <tr>
+                                        <th>Marking Text</th>
+                                        <th>Location</th>
+                                        <th>Technical Function</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>L293D</code></td>
+                                        <td>IC Surface (DIP-16)</td>
+                                        <td>Dual H-bridge push-pull driver with internal clamp diodes</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>VCC1 (5V) / VCC2 (VS)</code></td>
+                                        <td>Left Screw &amp; Header Pins</td>
+                                        <td>Logic power supply (4.5V-7V) vs Motor DC bus rail (4.5V-36V)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>ENA / IN1 / IN2</code></td>
+                                        <td>Bottom Header Row</td>
+                                        <td>PWM speed enable + complementary forward/reverse direction inputs</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>OUT1 / OUT2 (M1+, M1-)</code></td>
+                                        <td>Right Green Terminal</td>
+                                        <td>Bipolar motor drive outputs with ~1.4V Darlington saturation drop</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <h4>Electrical Specifications</h4>
+                            <ul class="hw-pin-bullets">
+                                <li><strong>Continuous Armature Current:</strong> 600 mA per channel (1.2 A peak repetitive).</li>
+                                <li><strong>Motor Rail Range:</strong> Configured for 12.0 V nominal (operates 4.5 V to 24.0 V in lab).</li>
+                                <li><strong>Flyback Protection:</strong> Internal clamp diodes dissipate inductive rotor $L \frac{di}{dt}$ flyback energy.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ================= 3. DC MOTOR ================= -->
+                <article class="hw-card" id="hw-comp-3">
+                    <div class="hw-card-header">
+                        <div class="hw-card-badge-row">
+                            <span class="hw-card-num-badge badge-amber">[COMPONENT 3 / 7]</span>
+                            <span class="hw-category-tag">ELECTRO-MECHANICAL ACTUATOR</span>
+                        </div>
+                        <h3>RS-380SH Permanent Magnet Brushed DC Motor</h3>
+                        <div class="hw-sub-info">
+                            <span><strong>Model:</strong> RS-380SH-4535</span> &bull; 
+                            <span><strong>Nominal Voltage:</strong> 12.0 V DC</span> &bull; 
+                            <span><strong>No-Load Speed:</strong> 3000 RPM</span> &bull; 
+                            <span><strong>Shaft:</strong> 2.3 mm Ground Steel with D-Cut Flat</span>
+                        </div>
+                    </div>
+
+                    <div class="hw-card-grid">
+                        <div class="hw-card-visual">
+                            <div class="hw-svg-wrapper">
+                                <svg viewBox="0 0 400 320" class="hw-schematic-svg" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Motor Black Aluminum Mounting Bracket -->
+                                    <rect x="40" y="70" width="20" height="180" rx="3" fill="#18181b" stroke="#334155" stroke-width="2"/>
+                                    <circle cx="50" cy="95" r="5" fill="#94a3b8"/>
+                                    <circle cx="50" cy="225" r="5" fill="#94a3b8"/>
+
+                                    <!-- Motor Metal Can Body (Brushed Zinc-Plated Steel) -->
+                                    <rect x="60" y="85" width="200" height="150" rx="12" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2.5"/>
+                                    <!-- Brushed Horizontal Grain Pattern -->
+                                    <line x1="60" y1="105" x2="260" y2="105" stroke="#e2e8f0" stroke-width="1.5"/>
+                                    <line x1="60" y1="125" x2="260" y2="125" stroke="#94a3b8" stroke-width="1.5"/>
+                                    <line x1="60" y1="145" x2="260" y2="145" stroke="#e2e8f0" stroke-width="1.5"/>
+                                    <line x1="60" y1="165" x2="260" y2="165" stroke="#94a3b8" stroke-width="1.5"/>
+                                    <line x1="60" y1="185" x2="260" y2="185" stroke="#e2e8f0" stroke-width="1.5"/>
+                                    <line x1="60" y1="205" x2="260" y2="205" stroke="#94a3b8" stroke-width="1.5"/>
+
+                                    <!-- Cooling Stamped Vents -->
+                                    <rect x="90" y="115" width="35" height="15" rx="3" fill="#0f172a"/>
+                                    <rect x="195" y="115" width="35" height="15" rx="3" fill="#0f172a"/>
+
+                                    <!-- Real-Life Stamped Markings -->
+                                    <text x="95" y="160" font-size="14" fill="#1e293b" font-weight="bold" font-family="monospace">RS-380SH-4535</text>
+                                    <text x="95" y="180" font-size="11" fill="#475569" font-family="monospace">DC 12V • 3000 RPM</text>
+                                    <text x="95" y="196" font-size="9" fill="#0284c7" font-weight="bold">LOOPDOCTOR LAB DYNAMIC TWIN</text>
+
+                                    <!-- Front Sintered Bronze Collar -->
+                                    <rect x="260" y="135" width="20" height="50" rx="2" fill="#d97706" stroke="#b45309"/>
+
+                                    <!-- Rotating Steel Shaft with D-Cut -->
+                                    <rect x="280" y="150" width="95" height="20" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+                                    <!-- D-cut facet line -->
+                                    <line x1="320" y1="150" x2="375" y2="150" stroke="#00f2fe" stroke-width="3"/>
+                                    <text x="320" y="142" font-size="8" fill="#0284c7" font-family="monospace">D-CUT FLAT</text>
+
+                                    <!-- Rear Plastic Brush Cap & Solder Lugs -->
+                                    <rect x="42" y="105" width="18" height="110" rx="3" fill="#09090b"/>
+                                    <rect x="28" y="125" width="14" height="6" fill="#b45309"/>
+                                    <rect x="28" y="185" width="14" height="6" fill="#b45309"/>
+                                    <!-- Hookup Wires -->
+                                    <path d="M 28 128 C 10 128 10 80 0 80" fill="none" stroke="#ef4444" stroke-width="3"/>
+                                    <path d="M 28 188 C 10 188 10 240 0 240" fill="none" stroke="#09090b" stroke-width="3"/>
+                                    <text x="5" y="72" font-size="8" fill="#ef4444" font-weight="bold">(+) RED</text>
+                                    <text x="5" y="255" font-size="8" fill="#64748b" font-weight="bold">(-) BLACK</text>
+                                </svg>
+                            </div>
+                            <span class="hw-svg-caption">Side Profile: RS-380SH DC Motor with D-Cut Shaft &amp; Sintered Bronze Bearing</span>
+                        </div>
+
+                        <div class="hw-card-info">
+                            <h4>Coupled Electro-Mechanical Differential Equations</h4>
+                            <div class="hw-math-box">
+                                <p><strong>Armature Electrical ODE:</strong> <code>V = L·(di/dt) + R·i + Ke·&omega;</code></p>
+                                <p><strong>Rotor Mechanical ODE:</strong> <code>J·(d&omega;/dt) = Kt·i - b·&omega; - Tload</code></p>
+                                <p><strong>Shaft Speed in RPM:</strong> <code>RPM = &omega; &times; 60 / (2&pi;)</code></p>
+                            </div>
+
+                            <h4>Real-Life Motor Parameters</h4>
+                            <table class="hw-table">
+                                <thead>
+                                    <tr>
+                                        <th>Parameter</th>
+                                        <th>Symbol</th>
+                                        <th>Simulated Physical Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Armature Resistance</td><td><code>R</code></td><td>2.00 &Omega;</td></tr>
+                                    <tr><td>Armature Inductance</td><td><code>L</code></td><td>3.0 mH (0.003 H)</td></tr>
+                                    <tr><td>Torque Constant</td><td><code>Kt</code></td><td>0.028 N&middot;m / A</td></tr>
+                                    <tr><td>Back-EMF Constant</td><td><code>Ke</code></td><td>0.028 V&middot;s / rad</td></tr>
+                                    <tr><td>Rotor Inertia</td><td><code>J</code></td><td>0.00035 kg&middot;m&sup2;</td></tr>
+                                    <tr><td>Viscous Friction</td><td><code>b</code></td><td>0.00012 N&middot;m&middot;s / rad</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ================= 4. ROTARY ENCODER ================= -->
+                <article class="hw-card" id="hw-comp-4">
+                    <div class="hw-card-header">
+                        <div class="hw-card-badge-row">
+                            <span class="hw-card-num-badge badge-purple">[COMPONENT 4 / 7]</span>
+                            <span class="hw-category-tag">SPEED FEEDBACK TRANSDUCER</span>
+                        </div>
+                        <h3>20-PPR Precision Optical Rotary Encoder Module</h3>
+                        <div class="hw-sub-info">
+                            <span><strong>Module Type:</strong> Slotted Optocoupler Speed Sensor</span> &bull; 
+                            <span><strong>Disc Resolution:</strong> 20 Radial Slots (18&deg; per tooth)</span> &bull; 
+                            <span><strong>Comparator IC:</strong> LM393 Dual Voltage Comparator</span>
+                        </div>
+                    </div>
+
+                    <div class="hw-card-grid">
+                        <div class="hw-card-visual">
+                            <div class="hw-svg-wrapper">
+                                <svg viewBox="0 0 400 320" class="hw-schematic-svg" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- 20-PPR Slotted Wheel Outline -->
+                                    <circle cx="160" cy="160" r="110" fill="#09090b" stroke="#334155" stroke-width="2"/>
+                                    
+                                    <!-- Brass Hub with Set Screw -->
+                                    <circle cx="160" cy="160" r="35" fill="#d97706" stroke="#b45309" stroke-width="2"/>
+                                    <circle cx="160" cy="160" r="14" fill="#09090b"/>
+                                    <circle cx="178" cy="150" r="4" fill="#18181b"/>
+                                    <text x="145" y="210" font-size="8" fill="#fde68a">BRASS HUB</text>
+
+                                    <!-- 20 Radial Optical Slots -->
+                                    <g fill="#00f2fe">
+                                        <!-- Repeat 20 slotted rects rotated around 160,160 -->
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(0 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(18 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(36 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(54 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(72 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(90 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(108 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(126 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(144 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(162 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(180 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(198 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(216 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(234 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(252 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(270 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(288 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(306 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(324 160 160)"/>
+                                        <rect x="156" y="60" width="8" height="24" rx="2" transform="rotate(342 160 160)"/>
+                                    </g>
+
+                                    <!-- U-Shaped Photo-Interrupter Sensor Body -->
+                                    <rect x="250" y="100" width="120" height="120" rx="4" fill="#0369a1" stroke="#38bdf8" stroke-width="2"/>
+                                    <!-- U-Slot -->
+                                    <rect x="250" y="145" width="40" height="30" fill="#080c14"/>
+                                    <!-- IR Emitter / Detector Lenses -->
+                                    <circle cx="280" cy="135" r="5" fill="#ef4444"/>
+                                    <circle cx="280" cy="185" r="5" fill="#10b981"/>
+                                    
+                                    <!-- LM393 Chip -->
+                                    <rect x="300" y="135" width="50" height="30" rx="2" fill="#09090b"/>
+                                    <text x="308" y="155" font-size="9" fill="#ffffff" font-family="monospace">LM393</text>
+
+                                    <!-- Pulse LED -->
+                                    <circle cx="340" cy="185" r="4" fill="#10b981"/>
+                                    <text x="310" y="205" font-size="7" fill="#86efac">PULSE LED</text>
+
+                                    <!-- Silkscreen Module Name -->
+                                    <text x="270" y="120" font-size="9" fill="#ffffff" font-weight="bold">SPEED SENSOR</text>
+                                    <text x="270" y="240" font-size="8" fill="#94a3b8" font-family="monospace">VCC GND D0 A0</text>
+                                </svg>
+                            </div>
+                            <span class="hw-svg-caption">20-PPR Slotted Disc Interfacing with U-Shaped Optocoupler Slot</span>
+                        </div>
+
+                        <div class="hw-card-info">
+                            <h4>Real-Life Physical Markings Reference</h4>
+                            <table class="hw-table">
+                                <thead>
+                                    <tr>
+                                        <th>Marking Text</th>
+                                        <th>Location</th>
+                                        <th>Technical Function</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>20-PPR SLOTS</code></td>
+                                        <td>Perimeter of acrylic wheel</td>
+                                        <td>20 optical slots yield 20 square-wave pulses per revolution</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>LM393</code></td>
+                                        <td>Sensor Breakout PCB</td>
+                                        <td>High-speed dual voltage comparator providing clean TTL edges</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>D0 (Digital Out)</code></td>
+                                        <td>Breakout Pin 3</td>
+                                        <td>Active-low / active-high pulse train connected to STM32 EXTI interrupt</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>PWR / STATUS LEDs</code></td>
+                                        <td>PCB Top</td>
+                                        <td>Red power indicator + Green LED blinking synchronously with wheel slots</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <h4>Velocity Derivation Formula</h4>
+                            <div class="hw-math-box">
+                                <p><strong>Pulse Frequency:</strong> <code>f_pulse = (RPM &times; 20) / 60 = RPM / 3</code></p>
+                                <p><strong>Calculated Velocity:</strong> <code>RPM = (&Delta;pulses / 20) &times; (60 / &Delta;t)</code></p>
+                                <p>At 3000 RPM, the sensor delivers 1000 Hz pulse interrupts with 0.5 ms period.</p>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ================= 5. DHT11 SENSOR ================= -->
+                <article class="hw-card" id="hw-comp-5">
+                    <div class="hw-card-header">
+                        <div class="hw-card-badge-row">
+                            <span class="hw-card-num-badge badge-teal">[COMPONENT 5 / 7]</span>
+                            <span class="hw-category-tag">ENVIRONMENTAL &amp; THERMAL SENSOR</span>
+                        </div>
+                        <h3>DHT11 Digital Humidity &amp; Temperature Sensor</h3>
+                        <div class="hw-sub-info">
+                            <span><strong>Housing:</strong> Sky-Blue Molded ABS with 4 Louvers</span> &bull; 
+                            <span><strong>Temp Range:</strong> 0&deg;C to 50&deg;C (&plusmn;2&deg;C)</span> &bull; 
+                            <span><strong>Humidity:</strong> 20% to 90% RH (&plusmn;5%)</span> &bull; 
+                            <span><strong>Protocol:</strong> Custom Single-Wire 40-bit Frame</span>
+                        </div>
+                    </div>
+
+                    <div class="hw-card-grid">
+                        <div class="hw-card-visual">
+                            <div class="hw-svg-wrapper">
+                                <svg viewBox="0 0 400 320" class="hw-schematic-svg" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Breakout Blue PCB -->
+                                    <rect x="120" y="200" width="160" height="70" rx="4" fill="#0284c7" stroke="#38bdf8" stroke-width="2"/>
+                                    
+                                    <!-- Signature Sky-Blue Molded ABS Body -->
+                                    <rect x="135" y="30" width="130" height="175" rx="6" fill="#0284c7" stroke="#0369a1" stroke-width="2.5"/>
+
+                                    <!-- 4 Vertical Ventilation Louvers -->
+                                    <g fill="#075985">
+                                        <rect x="155" y="55" width="14" height="90" rx="3"/>
+                                        <rect x="180" y="55" width="14" height="90" rx="3"/>
+                                        <rect x="205" y="55" width="14" height="90" rx="3"/>
+                                        <rect x="230" y="55" width="14" height="90" rx="3"/>
+                                    </g>
+
+                                    <!-- Embossed "DHT11" White Silkscreen -->
+                                    <text x="160" y="180" font-size="24" fill="#ffffff" font-weight="900" font-family="sans-serif">DHT11</text>
+
+                                    <!-- SMD Pull-up Resistor (4.7k) -->
+                                    <rect x="150" y="215" width="18" height="10" rx="1" fill="#18181b"/>
+                                    <text x="151" y="223" font-size="6" fill="#ffffff" font-family="monospace">472</text>
+
+                                    <!-- 3-Pin Male Header -->
+                                    <g fill="#fbbf24" stroke="#d97706" stroke-width="1">
+                                        <rect x="175" y="260" width="6" height="35" rx="1"/>
+                                        <rect x="200" y="260" width="6" height="35" rx="1"/>
+                                        <rect x="225" y="260" width="6" height="35" rx="1"/>
+                                    </g>
+                                    <text x="170" y="310" font-size="9" fill="#e2e8f0" font-family="monospace">VCC DATA GND</text>
+                                </svg>
+                            </div>
+                            <span class="hw-svg-caption">Front View: DHT11 Characteristic Sky-Blue Housing &amp; Louver Grille</span>
+                        </div>
+
+                        <div class="hw-card-info">
+                            <h4>Real-Life Markings &amp; Communication</h4>
+                            <table class="hw-table">
+                                <thead>
+                                    <tr>
+                                        <th>Marking Text</th>
+                                        <th>Component Location</th>
+                                        <th>Function</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>DHT11</code></td>
+                                        <td>Front Plastic Mold</td>
+                                        <td>AOSONG manufactured digital composite temperature &amp; humidity sensor</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>472 (4.7 k&Omega;)</code></td>
+                                        <td>SMD on Breakout PCB</td>
+                                        <td>I2C / Single-wire bidirectional bus pull-up resistor to VCC</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>DATA / OUT</code></td>
+                                        <td>Center Pin</td>
+                                        <td>Serial bitstream with 50 &mu;s start bit, logic '0' (26-28 &mu;s), logic '1' (70 &mu;s)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <h4>Coupled Motor Thermal Model</h4>
+                            <div class="hw-math-box">
+                                <p><strong>Joule Heating &amp; Dissipation:</strong> <code>dT/dt = (I^2 &times; R) / C_th - (T_motor - T_ambient) / &tau;_th</code></p>
+                                <p>The simulation models ambient laboratory room conditions via DHT11 while computing dynamic stator copper loss heating under heavy motor loads.</p>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ================= 6. HC-SR04 ULTRASONIC ================= -->
+                <article class="hw-card" id="hw-comp-6">
+                    <div class="hw-card-header">
+                        <div class="hw-card-badge-row">
+                            <span class="hw-card-num-badge badge-green">[COMPONENT 6 / 7]</span>
+                            <span class="hw-category-tag">ACOUSTIC RANGEFINDER</span>
+                        </div>
+                        <h3>HC-SR04 Dual Transducer Ultrasonic Sensor</h3>
+                        <div class="hw-sub-info">
+                            <span><strong>Operating Frequency:</strong> 40.0 kHz</span> &bull; 
+                            <span><strong>Detection Range:</strong> 2 cm to 400 cm</span> &bull; 
+                            <span><strong>Acoustic Cones:</strong> 'T' (Transmitter) &amp; 'R' (Receiver)</span> &bull; 
+                            <span><strong>Crystal:</strong> 4.000 MHz</span>
+                        </div>
+                    </div>
+
+                    <div class="hw-card-grid">
+                        <div class="hw-card-visual">
+                            <div class="hw-svg-wrapper">
+                                <svg viewBox="0 0 400 320" class="hw-schematic-svg" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Blue PCB -->
+                                    <rect x="30" y="60" width="340" height="200" rx="8" fill="#0369a1" stroke="#38bdf8" stroke-width="2.5"/>
+
+                                    <!-- Silkscreen Title -->
+                                    <text x="155" y="90" font-size="16" fill="#ffffff" font-weight="bold" font-family="sans-serif">HC-SR04</text>
+
+                                    <!-- Dual Transducers: Left 'T' and Right 'R' -->
+                                    <!-- Transmitter 'T' -->
+                                    <circle cx="110" cy="160" r="50" fill="#cbd5e1" stroke="#94a3b8" stroke-width="3"/>
+                                    <circle cx="110" cy="160" r="42" fill="#94a3b8"/>
+                                    <!-- Wire mesh criss-cross -->
+                                    <line x1="80" y1="140" x2="140" y2="180" stroke="#475569" stroke-width="1.5"/>
+                                    <line x1="80" y1="180" x2="140" y2="140" stroke="#475569" stroke-width="1.5"/>
+                                    <text x="103" y="167" font-size="22" fill="#0f172a" font-weight="900" font-family="sans-serif">T</text>
+                                    <text x="80" y="225" font-size="9" fill="#e0f2fe" font-weight="bold">TRANSMITTER</text>
+
+                                    <!-- Receiver 'R' -->
+                                    <circle cx="290" cy="160" r="50" fill="#cbd5e1" stroke="#94a3b8" stroke-width="3"/>
+                                    <circle cx="290" cy="160" r="42" fill="#94a3b8"/>
+                                    <line x1="260" y1="140" x2="320" y2="180" stroke="#475569" stroke-width="1.5"/>
+                                    <line x1="260" y1="180" x2="320" y2="140" stroke="#475569" stroke-width="1.5"/>
+                                    <text x="283" y="167" font-size="22" fill="#0f172a" font-weight="900" font-family="sans-serif">R</text>
+                                    <text x="270" y="225" font-size="9" fill="#e0f2fe" font-weight="bold">RECEIVER</text>
+
+                                    <!-- 4.000 MHz Metal Quartz Crystal -->
+                                    <rect x="180" y="140" width="40" height="18" rx="4" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+                                    <text x="185" y="153" font-size="7" fill="#0f172a" font-family="monospace">4.000M</text>
+
+                                    <!-- Bottom 4-Pin Header -->
+                                    <g fill="#fbbf24" stroke="#d97706" stroke-width="1">
+                                        <rect x="155" y="245" width="6" height="25" rx="1"/>
+                                        <rect x="180" y="245" width="6" height="25" rx="1"/>
+                                        <rect x="205" y="245" width="6" height="25" rx="1"/>
+                                        <rect x="230" y="245" width="6" height="25" rx="1"/>
+                                    </g>
+                                    <text x="145" y="240" font-size="8" fill="#ffffff" font-family="monospace">VCC TRIG ECHO GND</text>
+                                </svg>
+                            </div>
+                            <span class="hw-svg-caption">Front View: Dual Aluminum Transducers Stamped with 'T' &amp; 'R'</span>
+                        </div>
+
+                        <div class="hw-card-info">
+                            <h4>Real-Life Markings Reference</h4>
+                            <table class="hw-table">
+                                <thead>
+                                    <tr>
+                                        <th>Marking</th>
+                                        <th>Location</th>
+                                        <th>Function</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>T &amp; R Stamps</code></td>
+                                        <td>Center of each acoustic cone</td>
+                                        <td>Piezoelectric transmitter emitter vs receiver sensor transducer</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>4.000 MHz</code></td>
+                                        <td>HC-49S Metal Can Crystal</td>
+                                        <td>Master clock generator for internal 40 kHz 8-cycle sonic burst generator</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>TRIG (10 &mu;s TTL)</code></td>
+                                        <td>Header Pin 2</td>
+                                        <td>Trigger input requiring a 10 &mu;s pulse from STM32 TIM GPIO</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>ECHO (Pulse Width)</code></td>
+                                        <td>Header Pin 3</td>
+                                        <td>High-level output pulse proportional to distance: $t_{echo} = \frac{2d}{v}$</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <h4>Temperature-Corrected Speed of Sound</h4>
+                            <div class="hw-math-box">
+                                <p><strong>Speed of Sound ($v_{sound}$):</strong> <code>v = 331.3 + 0.606 &times; T_ambient (m/s)</code></p>
+                                <p><strong>Obstacle Distance:</strong> <code>Distance (cm) = (Time_us &times; v_sound) / 20000</code></p>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ================= 7. BENCHTOP POWER SUPPLY ================= -->
+                <article class="hw-card" id="hw-comp-7">
+                    <div class="hw-card-header">
+                        <div class="hw-card-badge-row">
+                            <span class="hw-card-num-badge badge-red">[COMPONENT 7 / 7]</span>
+                            <span class="hw-category-tag">LABORATORY POWER SOURCE</span>
+                        </div>
+                        <h3>Benchtop Regulated DC Power Supply Unit</h3>
+                        <div class="hw-sub-info">
+                            <span><strong>Model:</strong> LAB-PS3005D</span> &bull; 
+                            <span><strong>Output Range:</strong> 0 to 24.0 V DC (0 to 5.0 A)</span> &bull; 
+                            <span><strong>Regulation Modes:</strong> Constant Voltage (C.V.) &amp; Constant Current (C.C.)</span> &bull; 
+                            <span><strong>Display:</strong> Dual 7-Segment High-Visibility LED Readouts</span>
+                        </div>
+                    </div>
+
+                    <div class="hw-card-grid">
+                        <div class="hw-card-visual">
+                            <div class="hw-svg-wrapper">
+                                <svg viewBox="0 0 400 320" class="hw-schematic-svg" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Steel Instrument Cabinet -->
+                                    <rect x="30" y="25" width="340" height="270" rx="8" fill="#1e293b" stroke="#475569" stroke-width="3"/>
+
+                                    <!-- Top Folding Handle -->
+                                    <rect x="140" y="10" width="120" height="15" rx="4" fill="#64748b"/>
+
+                                    <!-- Silkscreen Instrument Header -->
+                                    <text x="50" y="55" font-size="13" fill="#94a3b8" font-weight="bold" font-family="monospace">LOOPDOCTOR LAB PS-3005D</text>
+                                    <text x="50" y="70" font-size="8" fill="#64748b" font-family="monospace">0-24V 5A REGULATED DC POWER SUPPLY</text>
+
+                                    <!-- Digital LED Display Bezel -->
+                                    <!-- Voltage Screen -->
+                                    <rect x="50" y="85" width="140" height="80" rx="4" fill="#09090b" stroke="#334155" stroke-width="2"/>
+                                    <text x="65" y="145" font-size="44" fill="#00f2fe" font-weight="bold" font-family="monospace">12.0</text>
+                                    <text x="165" y="145" font-size="18" fill="#00f2fe" font-family="monospace">V</text>
+                                    <text x="65" y="102" font-size="8" fill="#64748b" font-family="monospace">VOLTAGE</text>
+
+                                    <!-- Current Screen -->
+                                    <rect x="210" y="85" width="140" height="80" rx="4" fill="#09090b" stroke="#334155" stroke-width="2"/>
+                                    <text x="225" y="145" font-size="44" fill="#f59e0b" font-weight="bold" font-family="monospace">0.85</text>
+                                    <text x="325" y="145" font-size="18" fill="#f59e0b" font-family="monospace">A</text>
+                                    <text x="225" y="102" font-size="8" fill="#64748b" font-family="monospace">CURRENT</text>
+
+                                    <!-- C.V. and C.C. Status Indicators -->
+                                    <circle cx="65" cy="190" r="5" fill="#10b981"/>
+                                    <text x="75" y="194" font-size="9" fill="#10b981" font-weight="bold">C.V.</text>
+                                    <circle cx="120" cy="190" r="5" fill="#ef4444"/>
+                                    <text x="130" y="194" font-size="9" fill="#ef4444" font-weight="bold">C.C.</text>
+
+                                    <!-- Rotary Knobs (Voltage & Current) -->
+                                    <circle cx="95" cy="245" r="22" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                    <line x1="95" y1="245" x2="110" y2="235" stroke="#00f2fe" stroke-width="3"/>
+                                    <text x="75" y="280" font-size="8" fill="#cbd5e1" font-weight="bold">VOLTAGE</text>
+
+                                    <circle cx="170" cy="245" r="22" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                    <line x1="170" y1="245" x2="185" y2="235" stroke="#f59e0b" stroke-width="3"/>
+                                    <text x="150" y="280" font-size="8" fill="#cbd5e1" font-weight="bold">CURRENT</text>
+
+                                    <!-- Binding Posts: (+) Red, (-) Black, (GND) Green -->
+                                    <circle cx="260" cy="245" r="14" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+                                    <circle cx="260" cy="245" r="5" fill="#09090b"/>
+                                    <text x="256" y="275" font-size="11" fill="#ef4444" font-weight="bold">+</text>
+
+                                    <circle cx="300" cy="245" r="14" fill="#09090b" stroke="#475569" stroke-width="2"/>
+                                    <circle cx="300" cy="245" r="5" fill="#18181b"/>
+                                    <text x="297" y="275" font-size="11" fill="#94a3b8" font-weight="bold">-</text>
+
+                                    <circle cx="340" cy="245" r="14" fill="#10b981" stroke="#059669" stroke-width="2"/>
+                                    <circle cx="340" cy="245" r="5" fill="#09090b"/>
+                                    <text x="333" y="275" font-size="9" fill="#10b981" font-weight="bold">GND</text>
+                                </svg>
+                            </div>
+                            <span class="hw-svg-caption">Benchtop Instrument Front Panel: Dual LED Readouts &amp; Banana Binding Posts</span>
+                        </div>
+
+                        <div class="hw-card-info">
+                            <h4>Real-Life Markings Reference</h4>
+                            <table class="hw-table">
+                                <thead>
+                                    <tr>
+                                        <th>Marking Text</th>
+                                        <th>Front Panel Location</th>
+                                        <th>Operating Significance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>C.V. (Green LED)</code></td>
+                                        <td>Below Voltage Readout</td>
+                                        <td>Constant Voltage mode: load current stays strictly below programmed limit</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>C.C. (Red LED)</code></td>
+                                        <td>Below Current Readout</td>
+                                        <td>Constant Current clamp active: supply folds back voltage to protect windings</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>(+) RED / (-) BLACK</code></td>
+                                        <td>4mm Banana Terminals</td>
+                                        <td>Isolated 12.0 V DC rail feeding L293D VCC2 motor drive stages</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>GND (Green)</code></td>
+                                        <td>Earth Ground Terminal</td>
+                                        <td>Star ground common connection for logic signals and motor chassis</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <h4>Power Dissipation in Simulation</h4>
+                            <div class="hw-math-box">
+                                <p><strong>Active Dissipated Power:</strong> <code>P = V_rail &times; I_load (Watts)</code></p>
+                                <p><strong>Brownout Threshold:</strong> If $V_{rail} &lt; 4.5\,\text{V}$, the driver automatically clamps output to zero, simulating authentic power loss under-voltage lockout.</p>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </div>
+
+    <!-- App JavaScript Modules -->
+    <script src="/static/js/digital_twin_3d.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

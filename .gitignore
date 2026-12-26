@@ -1,0 +1,49 @@
+# Python Virtual Environment & Dependencies
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Database & Dynamic Logs
+*.sqlite
+*.db
+backend/loopdoctor.db
+data/live_sessions/*.csv
+logs/
+*.log
+
+# IDE & OS Configuration
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# STM32CubeIDE Build Artifacts
+firmware/**/Debug/
+firmware/**/Release/
+firmware/**/*.o
+firmware/**/*.d
+firmware/**/*.elf
+firmware/**/*.bin
+firmware/**/*.hex
+firmware/**/*.map
+firmware/**/.settings/
+firmware/**/.project
+firmware/**/.cproject
+
+# ML Model Cache & Pickles
+ml/models/*.pkl
+ml/models/*.joblib
+ml/models/*.onnx
+
+# Large runtime/generated artifacts & secrets
+data/loopdoctor.db
+data/simulated/simulation_dataset.csv
+.env
+.env.*
+!.env.example
